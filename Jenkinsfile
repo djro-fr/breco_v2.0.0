@@ -313,6 +313,7 @@ pipeline {
 
                     # Backend Build
                     docker build \
+                      --pull \
                       --no-cache \
                       -t breco_v2_0_0_backend:${BUILD_NUMBER} \
                       -t breco_v2_0_0_backend:latest \

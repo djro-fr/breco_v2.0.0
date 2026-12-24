@@ -1,5 +1,5 @@
 # jenkins/Dockerfile - for VPS
-FROM jenkins/jenkins:2.555.1-lts-jdk21
+FROM jenkins/jenkins:2.580.3-lts-jdk21
 USER root
 # Install Docker CLI
 RUN apt-get update && \
@@ -33,8 +33,8 @@ RUN jenkins-plugin-cli --plugins \
     timestamper \
     ws-cleanup \
     ssh-agent \
-    htmlpublisher
-# Disable Jenkins setup wizard and allow loading of resources in the directory browser    
-ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false -Dhudson.model.DirectoryBrowserSupport.CSP="
-# Expose Jenkins default HTTP and agent ports
-EXPOSE 8080 50000
+    htmlpublisher \
+    sonar
+# The setup wizard stays enabled: it locks Jenkins behind an initial password until an admin account exists.
+# Never set jenkins.install.runSetupWizard=false: Jenkins would start open to anyone who can reach it.
+EXPOSE 8080

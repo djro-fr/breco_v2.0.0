@@ -8,14 +8,6 @@ pipeline {
     environment {
         DOCKER_COMPOSE_FILE = 'docker-compose.yml'
         VPS_IP = '37.59.101.232'
-        MYSQL_ROOT_PASSWORD = credentials('mysql_root_password')
-        MYSQL_DB = credentials('mysql_db')
-        MYSQL_USER = credentials('mysql_user')
-        MYSQL_PASSWORD = credentials('mysql_password')
-        JWT_SECRET = credentials('jwt_secret')
-        VITE_API_URL = credentials('vite_api_url')
-        CORS_ORIGIN = credentials('cors_origin')
-        DOCKER_CREDENTIALS = credentials('docker_credentials')
         VPS_SSH_PORT = credentials('vps_ssh_port')
     }
     stages {
@@ -194,7 +186,7 @@ pipeline {
             steps {
                 sh '''
                     chmod 600 /var/jenkins_home/.ssh/id_ed25519
-                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
+                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
                         "docker exec breco_backend php /app/bin/seed-test-user.php"
                 '''
             }
@@ -206,12 +198,12 @@ pipeline {
             agent {
                 docker {
                     image 'djrofr/breco-e2e:latest'
-                    args '-u root'
+                    args '-u root --network breco_network'
                     alwaysPull true
                 }
             }
             steps {
-                withEnv(["VPS_IP=${VPS_IP}"]) {
+                withEnv(['E2E_BASE_URL=http://breco_frontend', 'E2E_MAILHOG_URL=http://breco_mailhog:8025']) {
                     sh '''
                         cd frontend/breco
                         npm ci
@@ -224,15 +216,6 @@ pipeline {
                     junit 'frontend/breco/test-results/e2e-results.xml'
                     stash name: 'e2e-results', includes: 'frontend/breco/test-results/e2e-results.xml'
                 }
-            }
-        }
-        stage('Cleanup Test Data') {
-            steps {
-                sh '''
-                    chmod 600 /var/jenkins_home/.ssh/id_ed25519
-                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
-                        "docker exec breco_backend php /app/bin/cleanup-test-user.php"
-                '''
             }
         }
         stage('Copy Test Results to Frontend') {
@@ -305,7 +288,7 @@ pipeline {
                     docker build \
                       --no-cache \
                       --build-arg BUILD_NUMBER=${BUILD_NUMBER} \
-                      --build-arg VITE_API_URL=${VITE_API_URL} \
+                      --build-arg VITE_API_URL=/api \
                       -t breco_v2_0_0_frontend:${BUILD_NUMBER} \
                       -t breco_v2_0_0_frontend:latest \
                       -f frontend/breco/Dockerfile-frontend \
@@ -351,11 +334,11 @@ pipeline {
                 echo 'Re-deploy on VPS...'
                 sh '''
                     chmod 600 /var/jenkins_home/.ssh/id_ed25519
-                    scp -P ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 \
-                        docker-compose.yml ubuntu@${VPS_IP}:~/breco_v2.0.0/docker-compose.yml
-                    scp -P ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 \
+                    scp -P ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 \
+                        docker-compose.yml docker-compose.vps.yml ubuntu@${VPS_IP}:~/breco_v2.0.0/
+                    scp -P ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 \
                         -r monitoring/ ubuntu@${VPS_IP}:~/breco_v2.0.0/
-                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
+                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
                         "cd ~/breco_v2.0.0 && \
                         docker compose stop frontend backend nginx mysql && \
                         docker compose rm -f frontend backend nginx mysql && \
@@ -412,12 +395,12 @@ pipeline {
                         --format '{{range .Mounts}}{{if eq .Destination "/var/jenkins_home"}}{{.Source}}{{end}}{{end}}')/workspace/breco/zap-reports
 
                     docker run --rm \
-                    --network host \
+                    --network breco_network \
                     --user root \
                     -v ${HOST_ZAP_DIR}:/zap/wrk/:rw \
                     ghcr.io/zaproxy/zaproxy:stable \
                     zap-baseline.py \
-                        -t http://37.59.101.232:8081 \
+                        -t http://breco_nginx \
                         -r zap-report.html \
                         -I
                 '''
@@ -439,7 +422,7 @@ pipeline {
             steps {
                 sh '''
                     chmod 600 /var/jenkins_home/.ssh/id_ed25519
-                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
+                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
                         "docker exec breco_backend php /app/bin/seed-jmeter-user.php"
                 '''
             }
@@ -472,7 +455,7 @@ pipeline {
                 always {
                     sh '''
                         chmod 600 /var/jenkins_home/.ssh/id_ed25519
-                        ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
+                        ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
                             "docker exec breco_backend php /app/bin/cleanup-jmeter-user.php"
                     '''
                     publishHTML(target: [
@@ -491,7 +474,7 @@ pipeline {
             steps {
                 sh '''
                     chmod 600 /var/jenkins_home/.ssh/id_ed25519
-                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
+                    ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
                         "docker image prune -a -f --filter until=24h && \
                         docker builder prune -f --filter until=24h"
                 '''
@@ -499,6 +482,13 @@ pipeline {
         }
     }
     post {
+        always {
+            // Runs even when the E2E tests fail: this account has a password published in the repository
+            sh '''
+                ssh -p ${VPS_SSH_PORT} -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@${VPS_IP} \
+                    "docker exec breco_backend php /app/bin/cleanup-test-user.php" || echo "⚠️ Test user cleanup failed"
+            '''
+        }
         failure {
             echo '❌ Pipeline failed!'
         }

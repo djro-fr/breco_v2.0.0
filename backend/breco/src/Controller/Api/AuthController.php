@@ -65,7 +65,7 @@ class AuthController extends AppController
             $this->log($e->getMessage(), 'error');
             return $this->response
                 ->withStatus(500)
-                ->withStringBody(json_encode([$key => $e->getMessage() . " | " . get_class($e) . " | " . $e->getFile() . ":" . $e->getLine()]));
+                ->withStringBody(json_encode([$key => 'Erreur interne du serveur']));
         }
 
         return $this->response

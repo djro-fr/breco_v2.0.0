@@ -86,14 +86,14 @@ backend/
 | | Frontend | Nginx | Swagger |
 | --- | --- | --- | --- |
 | **Local** | http://localhost:3001 | http://localhost:8081 | http://localhost:8081/swagger |
-| **VPS** | http://37.59.101.232:3001 | http://37.59.101.232:8081 | http://37.59.101.232:8081/swagger |
+| **VPS** | http://localhost:3001 (SSH tunnel) | http://localhost:8081 (SSH tunnel) | http://localhost:8081/swagger (SSH tunnel) |
 
 #### DevOps Services
 
 | | SonarQube | Jenkins | Grafana |
 | --- | --- | --- | --- |
 | **Local** | http://localhost:9000 | - | - |
-| **VPS** | http://37.59.101.232:9000 | http://37.59.101.232:8080 | SSH tunnel: see [monitoring.md](../monitoring/monitoring.md) |
+| **VPS** | http://localhost:9000 (SSH tunnel) | http://localhost:8080 (SSH tunnel) | SSH tunnel: see [monitoring.md](../monitoring/monitoring.md) |
 
 ---
 
@@ -134,20 +134,15 @@ docker compose up --build -d
 
 #### Lost Jenkins admin access after reinstall
 
-If Jenkins has no users after a reinstall (volume wiped), disable security temporarily:
+Never disable Jenkins security, even temporarily: an open Jenkins controls Docker, so the whole server.
+
+On an empty volume, Jenkins starts with its setup wizard. Read the initial password on the VPS:
 
 ```bash
-ssh -p YOUR_SSH_PORT ubuntu@YOUR_VPS_IP "docker exec -u root breco-jenkins bash -c \"sed -i 's|<useSecurity>true</useSecurity>|<useSecurity>false</useSecurity>|' /var/jenkins_home/config.xml\""
-
-ssh -p YOUR_SSH_PORT ubuntu@YOUR_VPS_IP "docker restart breco-jenkins"
+docker exec breco-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
-Then go to `http://YOUR_VPS_IP:8080/securityRealm/addUser` and create your admin account.
-
-Re-enable security in **Manage Jenkins → Security** and set:
-
-- **Security Realm**: Jenkins' own user database
-- **Authorization**: Logged-in users can do anything
+Then open the SSH tunnel (see [jenkins/jenkins.md](../jenkins/jenkins.md)) and create the admin account at `http://localhost:8080`.
 
 ---
 

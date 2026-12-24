@@ -31,6 +31,12 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 require_once dirname(__DIR__) . '/config/bootstrap.php';
 
+// Test-only key, at least 32 bytes as required by firebase/php-jwt 7 for HS256
+if (!getenv('JWT_SECRET')) {
+    putenv('JWT_SECRET=test-only-secret-not-used-in-production');
+    $_ENV['JWT_SECRET'] = $_SERVER['JWT_SECRET'] = 'test-only-secret-not-used-in-production';
+}
+
 if (empty($_SERVER['HTTP_HOST']) && !Configure::read('App.fullBaseUrl')) {
     Configure::write('App.fullBaseUrl', 'http://localhost');
 }

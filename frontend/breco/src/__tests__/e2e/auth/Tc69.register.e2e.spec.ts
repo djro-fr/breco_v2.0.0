@@ -10,9 +10,8 @@ import firefox from 'selenium-webdriver/firefox.js'
 
 // ─── Config ────────────────────────────────────────────────────────────────
 
-const VPS_IP      = process.env.VPS_IP ?? 'localhost'
-const BASE_URL    = `http://${VPS_IP}:3001`
-const MAILHOG_URL = `http://${VPS_IP}:8025/api/v2/messages`
+const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3001'
+const MAILHOG_URL = `${process.env.E2E_MAILHOG_URL ?? 'http://localhost:8025'}/api/v2/messages`
 const TIMEOUT     = 10_000
 const HOOK_TIMEOUT = 30_000
 

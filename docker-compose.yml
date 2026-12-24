@@ -1,9 +1,12 @@
 # docker-compose.yml
+# Every port is bound to 127.0.0.1: Docker bypasses UFW, so a port published without an address is public.
+# On the VPS, reach the tools through an SSH tunnel; visitors go through Caddy (see docker-compose.vps.yml).
 services:
   # MySQL Database
   mysql:
     image: mysql:8.0
     container_name: breco_mysql
+    restart: unless-stopped
     networks:
       - breco_network
     environment:
@@ -12,7 +15,7 @@ services:
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
-      - "3307:3306"  # Expose MySQL on host port 3307 instead of default 3306
+      - "127.0.0.1:3307:3306"  # Expose MySQL on host port 3307 instead of default 3306
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -28,21 +31,23 @@ services:
       context: ./backend/breco
       dockerfile: Dockerfile-backend
     container_name: breco_backend
+    restart: unless-stopped
     environment:
       DOCKER_ENV: "true"
       DEBUG: "false"
       DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DB}"
-      JWT_SECRET: ${JWT_SECRET}
-      EMAIL_HOST: mailhog
-      EMAIL_PORT: 1025
-      EMAIL_FROM: noreply@breco.fr
+      JWT_SECRET: ${JWT_SECRET:?}
+      EMAIL_HOST: ${EMAIL_HOST:-mailhog}
+      EMAIL_PORT: ${EMAIL_PORT:-1025}
+      EMAIL_USERNAME: ${EMAIL_USERNAME:-}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+      EMAIL_TLS: ${EMAIL_TLS:-false}
+      EMAIL_FROM: ${EMAIL_FROM:-noreply@breco.fr}
       MYSQL_HOST: mysql
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_DB: ${MYSQL_DB}
       FRONTEND_URL: ${FRONTEND_URL}
-    ports:
-      - "8765:9000"
     depends_on:
       mysql:
         condition: service_healthy
@@ -56,8 +61,9 @@ services:
       context: .
       dockerfile: Dockerfile.nginx
     container_name: breco_nginx
+    restart: unless-stopped
     ports:
-      - "8081:80"    # Expose Nginx on host port 8081 instead of default 80    
+      - "127.0.0.1:8081:80"    # Expose Nginx on host port 8081 instead of default 80    
     volumes:
       - ./backend/breco/webroot:/app/webroot 
       # - ./backend/nginx:/etc/nginx/conf.d
@@ -75,12 +81,13 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL}
     container_name: breco_frontend
+    restart: unless-stopped
     environment:
       VITE_API_URL: ${VITE_API_URL} # e.g., http://localhost:8081/api
     ports:
-      - "3001:80"    # Expose Frontend on host port 3001 instead of default 80
+      - "127.0.0.1:3001:80"    # Expose Frontend on host port 3001 instead of default 80
     depends_on:
-      - backend
+      - nginx
     networks:
       - breco_network
 
@@ -88,9 +95,10 @@ services:
   mailhog:
     image: mailhog/mailhog:latest
     container_name: breco_mailhog
+    restart: unless-stopped
     ports:
-      - "1025:1025"  # SMTP server
-      - "8025:8025"  # Web UI
+      - "127.0.0.1:1025:1025"  # SMTP server
+      - "127.0.0.1:8025:8025"  # Web UI
     networks:
       - breco_network
 
@@ -103,7 +111,7 @@ services:
       SONAR_JDBC_USERNAME: sonar
       SONAR_JDBC_PASSWORD: sonar
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     depends_on:
       - sonarqube-db
     networks:
@@ -127,16 +135,17 @@ services:
     build:
       context: ./jenkins
       dockerfile: Dockerfile-jenkins
-    image: breco-jenkins:2.541.3
+    image: breco-jenkins:2.580.3
     container_name: breco-jenkins
-    privileged: true
     restart: unless-stopped
     ports:
-      - "8080:8080"
-      - "50000:50000"
+      - "127.0.0.1:8080:8080"
     volumes:
       - jenkins-data:/var/jenkins_home
+      # Gives Jenkins control of Docker, so of the whole server: never expose port 8080
       - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-988}"  # stat -c '%g' /var/run/docker.sock
     networks:
       - breco_network
 
@@ -175,7 +184,7 @@ services:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
-      - "3002:3000"   # Accessible via SSH tunnel : ssh -L 3001:localhost:3001 user@vps
+      - "127.0.0.1:3002:3000"   # Accessible via SSH tunnel : ssh -L 3002:localhost:3002 user@vps
     networks:
       - breco_network
     depends_on:
@@ -213,4 +222,5 @@ volumes:
   grafana_data:
 networks:
   breco_network:
+    name: breco_network
     driver: bridge

@@ -390,7 +390,7 @@ class AuthServiceTest extends TestCase
                 'iat'   => time() - 7200,
                 'exp'   => time() - 1,
             ],
-            env('JWT_SECRET', 'your-secret-key'), // 'your-secret-key' is a fallback, not the true key
+            env('JWT_SECRET'), // set in tests/bootstrap.php
             'HS256'
         );
 

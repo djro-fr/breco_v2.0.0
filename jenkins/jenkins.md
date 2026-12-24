@@ -4,9 +4,9 @@
 
 | Component | Current version |
 | --- | --- |
-| Jenkins LTS | 2.541.3 |
+| Jenkins LTS | 2.580.3 |
 | JDK | 21 |
-| Base image | `jenkins/jenkins:2.541.3-lts-jdk21` |
+| Base image | `jenkins/jenkins:2.580.3-lts-jdk21` |
 
 ---
 
@@ -19,7 +19,7 @@ jenkins/
 
 Jenkins is managed as a **Docker Compose service** in `docker-compose.yml`.
 
-The custom image `breco-jenkins:2.541.3` is built from `jenkins/Dockerfile-jenkins` and adds:
+The custom image `breco-jenkins:2.580.3` is built from `jenkins/Dockerfile-jenkins` and adds:
 
 - the Docker CLI and Docker Compose (absent from the base image)
 - the docker group (GID 988) for the user jenkins
@@ -31,7 +31,7 @@ The custom image `breco-jenkins:2.541.3` is built from `jenkins/Dockerfile-jenki
 ## Dockerfile explanation
 
 ```dockerfile
-FROM jenkins/jenkins:2.541.3-lts-jdk21
+FROM jenkins/jenkins:2.580.3-lts-jdk21
 ```
 
 Official Jenkins LTS base image with JDK 21.
@@ -65,13 +65,19 @@ RUN jenkins-plugin-cli --plugins ...
 
 Installs **Jenkins plugins** at image build time rather than at first startup, guarantees a reproducible image.
 
-```dockerfile
-ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false \
-               -Dhudson.model.DirectoryBrowserSupport.CSP="
-```
+The setup wizard stays enabled: a new Jenkins is locked behind an initial password.
+Never set `jenkins.install.runSetupWizard=false`: Jenkins would start open to anyone who can reach it.
+HTML reports (ZAP, JMeter) are shown without their styles and scripts: this is Jenkins' default protection.
 
-- `runSetupWizard=false` → disables the setup wizard at first boot
-- `CSP=` (empty) → allows HTML reports to be displayed in Jenkins (required for the OWASP ZAP report via HTML Publisher)
+---
+
+## Access
+
+Jenkins listens on `127.0.0.1` only. Open an SSH tunnel, then go to `http://localhost:8080`:
+
+```bash
+ssh -p NUMERO_DE_PORT -L 8080:localhost:8080 ubuntu@37.59.101.232
+```
 
 ---
 
@@ -104,7 +110,7 @@ Use this procedure after a VPS reinstall or if the Jenkins container needs to be
 stat -c '%g' /var/run/docker.sock
 ```
 
-Update `groupadd -g <GID>` in `jenkins/Dockerfile-jenkins` if it differs from the current value.
+Set this value as `DOCKER_GID` in the VPS `.env`.
 
 ### 2. Add Jenkins SSH key to VPS authorized_keys
 
@@ -116,7 +122,7 @@ docker exec -it breco-jenkins bash -c "ssh-keygen -t ed25519 -C 'breco-jenkins' 
 echo "PASTE_PUBLIC_KEY_HERE" >> ~/.ssh/authorized_keys
 
 # Test the connection
-docker exec -it breco-jenkins ssh -p NUMERO_DE_PORT -o StrictHostKeyChecking=no -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@37.59.101.232 "echo ok"
+docker exec -it breco-jenkins ssh -p NUMERO_DE_PORT -o StrictHostKeyChecking=accept-new -i /var/jenkins_home/.ssh/id_ed25519 ubuntu@37.59.101.232 "echo ok"
 ```
 
 ### 3. Add Jenkins SSH key to GitHub
@@ -149,13 +155,6 @@ In **Credentials → Global → Add Credentials**, recreate the following:
 | `vps-ssh` | SSH Username with private key | Your PC private key (`~/.ssh/id_ed25519`), username: `ubuntu` |
 | `docker_credentials` | Username with password | Docker Hub credentials |
 | `sonarqube-token` | Secret text | SonarQube project token |
-| `mysql_root_password` | Secret text | MySQL root password |
-| `mysql_db` | Secret text | MySQL database name |
-| `mysql_user` | Secret text | MySQL username |
-| `mysql_password` | Secret text | MySQL password |
-| `jwt_secret` | Secret text | JWT secret key |
-| `vite_api_url` | Secret text | e.g. `http://37.59.101.232:8081/api` |
-| `cors_origin` | Secret text | e.g. `http://37.59.101.232:3001` |
 | `vps_ssh_port` | Secret text | VPS SSH port number |
 
 ### 6. Reconfigure SonarQube
@@ -179,16 +178,12 @@ In **Manage Jenkins → Tools → SonarQube Scanner**:
 - Repository URL: `git@github.com:djro-fr/breco_v2.0.0.git`
 - Credentials: `github-ssh`
 - Branch: `*/main`
-- Build Triggers: check **GitHub hook trigger for GITScm polling**
+- Build Triggers: none (start builds with **Build Now**), or **Poll SCM** with `H/15 * * * *`
 
-### 8. Reconfigure the GitHub webhook
+### 8. No GitHub webhook
 
-In **GitHub → repo → Settings → Webhooks → Add webhook**:
-
-- Payload URL: `http://37.59.101.232:8080/github-webhook/`
-- Content type: `application/json`
-- Events: `Just the push event`
-- Active: checked
+Port 8080 is only reachable from the VPS itself, so GitHub cannot call Jenkins. Delete any old webhook in
+**GitHub → repo → Settings → Webhooks**.
 
 ---
 
@@ -209,24 +204,9 @@ docker exec breco-jenkins jenkins --version
 stat -c '%g' /var/run/docker.sock
 
 # Sync docker-compose.yml and monitoring/ to VPS (done automatically by pipeline)
-scp -P NUMERO_DE_PORT docker-compose.yml ubuntu@37.59.101.232:~/breco_v2.0.0/
+scp -P NUMERO_DE_PORT docker-compose.yml docker-compose.vps.yml ubuntu@37.59.101.232:~/breco_v2.0.0/
 scp -P NUMERO_DE_PORT -r monitoring/ ubuntu@37.59.101.232:~/breco_v2.0.0/
 ```
-
----
-
-## JAVA_OPTS configuration
-
-Defined in the Dockerfile:
-
-```dockerfile
-ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false -Dhudson.model.DirectoryBrowserSupport.CSP="
-```
-
-| Option | Role |
-| --- | --- |
-| `runSetupWizard=false` | Disables the startup wizard |
-| `DirectoryBrowserSupport.CSP=` | Allows viewing HTML reports (ZAP, etc.) |
 
 ---
 

@@ -15,14 +15,10 @@ info:
 servers:
   - url: http://localhost:8081
     description: Local development - Nginx reverse proxy
-  - url: http://37.59.101.232:8081
-    description: VPS OVH (staging) - Nginx reverse proxy
 
 tags:
   - name: Auth
     description: Authentication endpoints (registration, login, verification)
-  - name: Users
-    description: User management
   - name: Towns
     description: Management of Breton cities
   - name: Locations

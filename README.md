@@ -276,7 +276,6 @@ vendor/bin/phpunit tests/TestCase/Service/Auth/AuthServiceTest.php --testdox --d
 | Frontend (prod) | http://localhost:3001 |
 | Frontend (dev) | http://localhost:5173 |
 | API (nginx) | http://localhost:8081 |
-| API (direct) | http://localhost:8765 |
 | Mailhog | http://localhost:8025 |
 | MySQL | localhost:3307 |
 | Swagger UI | http://localhost:8081/swagger |
@@ -285,13 +284,14 @@ vendor/bin/phpunit tests/TestCase/Service/Auth/AuthServiceTest.php --testdox --d
 
 | Service | URL |
 | ------- | --- |
-| Frontend | http://37.59.101.232:3001 |
-| API | http://37.59.101.232:8081 |
-| Jenkins | http://37.59.101.232:8080 |
-| Mailhog | http://37.59.101.232:8025 |
-| Swagger UI | http://37.59.101.232:8081/swagger |
-| SonarQube | http://37.59.101.232:9000 |
+| Frontend + API | Behind Caddy (HTTPS), see `docker-compose.vps.yml` |
+| Jenkins | SSH tunnel only (port 8080) - see [jenkins.md](jenkins/jenkins.md) |
+| Mailhog | SSH tunnel only (port 8025) |
+| Swagger UI | SSH tunnel only (port 8081) |
+| SonarQube | SSH tunnel only (port 9000) |
 | Grafana | SSH tunnel only (port 3002) - see [monitoring.md](monitoring/monitoring.md) |
+
+Tunnel example: `ssh -p NUMERO_DE_PORT -L 8080:localhost:8080 ubuntu@37.59.101.232`, then `http://localhost:8080`.
 
 **SSH Access**: `ssh ubuntu@37.59.101.232 -p NUMERO_DE_PORT`
 

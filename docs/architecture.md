@@ -83,7 +83,7 @@ Jenkins Pipeline
 VPS Ubuntu 37.59.101.232
 ├── breco_nginx       (port 8081)                   ← reverse proxy, ZAP scan target
 ├── breco_frontend    (port 3001)                   ← Vue.js
-├── breco_backend     (port 8765)                   ← CakePHP PHP-FPM
+├── breco_backend     (internal)                      ← CakePHP PHP-FPM
 ├── breco_mysql       (port 3307)                   ← MySQL 8.0
 ├── breco_mailhog     (port 8025)                   ← email testing (dev only)
 ├── breco_sonarqube   (port 9000)                   ← code quality

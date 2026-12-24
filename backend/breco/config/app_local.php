@@ -26,8 +26,9 @@ return [
         'default' => [
             'host' => env('EMAIL_HOST', 'mailhog'),
             'port' => (int) env('EMAIL_PORT', 1025),
-            'username' => null,
-            'password' => null,
+            'username' => env('EMAIL_USERNAME') ?: null,
+            'password' => env('EMAIL_PASSWORD') ?: null,
+            'tls' => filter_var(env('EMAIL_TLS', false), FILTER_VALIDATE_BOOLEAN),
             'client' => null,
             'url' => env('EMAIL_TRANSPORT_DEFAULT_URL', null),
         ],

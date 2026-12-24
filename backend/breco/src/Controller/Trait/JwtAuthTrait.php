@@ -70,7 +70,13 @@ trait JwtAuthTrait
      */
     protected function getJwtSecret(): string
     {
-        return env('JWT_SECRET', 'your-secret-key');
+        $secret = (string)env('JWT_SECRET', '');
+        if ($secret === '') {
+            // No fallback: a default key in a public repository would let anyone forge tokens
+            throw new \RuntimeException('JWT_SECRET is not configured');
+        }
+
+        return $secret;
     }
 
 

@@ -1,0 +1,12 @@
+# VPS only: connects the frontend to the Caddy that holds ports 80 and 443 (Glou's stack).
+# Enable it in the VPS .env:  COMPOSE_FILE=docker-compose.yml:docker-compose.vps.yml
+# Create the network once:    docker network create web
+services:
+  frontend:
+    networks:
+      - breco_network
+      - web
+
+networks:
+  web:
+    external: true

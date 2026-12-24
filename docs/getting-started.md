@@ -65,7 +65,7 @@ docker ps
 You should see:
 
 - breco_frontend (port 3001)
-- breco_backend (port 8765)
+- breco_backend (internal)   
 - breco_nginx (port 8081)
 - breco_mysql (port 3307)
 - breco_mailhog (ports 1025, 8025)
@@ -342,10 +342,10 @@ The project uses a Jenkins pipeline hosted on the VPS.
 
 | URL | Description |
 | --- | --- |
-| http://37.59.101.232:8080 | Jenkins dashboard |
-| http://37.59.101.232:9000 | SonarQube (code quality) |
+| `http://localhost:8080` (SSH tunnel) | Jenkins dashboard |
+| `http://localhost:9000` (SSH tunnel) | SonarQube (code quality) |
 
-The pipeline runs automatically on each push to GitHub and executes the following stages in order:
+The pipeline is started from Jenkins (**Build Now**) and executes the following stages in order:
 
 Checkout → Lint → Tests (Unit, Integration, UI, PHPUnit)
 → SonarQube Analysis → Seed → E2E → Cleanup → Copy Results
@@ -360,7 +360,7 @@ For Jenkins update procedure, see [jenkins/jenkins.md](../jenkins/jenkins.md).
 
 The pipeline includes an automated security scan using **OWASP ZAP** (Zed Attack Proxy) after each deployment.
 
-ZAP runs a passive baseline scan on the deployed application (`http://37.59.101.232:8081`)
+ZAP runs a passive baseline scan on the deployed application (`http://breco_nginx`, inside the Docker network)
 and generates an HTML report archived in Jenkins.
 
 To view the report: **Jenkins → Build → OWASP ZAP Security Report** (left menu).
@@ -505,7 +505,6 @@ docker exec breco_backend chmod -R 775 /app/tmp/
 | --- | --- | --- |
 | Frontend | 3001 | Vue.js (staging/production build) |
 | Frontend Dev | 5173 | Vite dev server (hot reload) |
-| Backend | 8765 | API PHP-FPM (direct, bypass nginx) |
 | Nginx | 8081 | Reverse proxy, use this for API calls |
 | MySQL | 3307 | Database |
 | Mailhog SMTP | 1025 | SMTP test server |

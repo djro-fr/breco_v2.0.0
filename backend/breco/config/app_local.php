@@ -2,7 +2,7 @@
 // backend/breco/config/app_local.php
 use function Cake\Core\env;
 return [
-    'debug' => (bool) env('DEBUG', false),
+    'debug' => filter_var(env('DEBUG', false), FILTER_VALIDATE_BOOLEAN),
     'Error' => [
         'errorLevel' => E_ALL & ~E_USER_DEPRECATED,
     ],
